@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Cell - Award List & Result Sheet Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Libre Baskerville -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .official-serif {
+            font-family: 'Libre Baskerville', Georgia, serif;
+        }
+
+        /* Hide number input spin buttons for fast keyboard entry */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Official Register Paper Shadow */
+        .register-sheet {
+            background: #ffffff;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+        }
+
+        /* Ultra-Compact Award Table Cells for Crisp Fit */
+        #award-table {
+            table-layout: fixed;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        #award-table th,
+        #award-table td {
+            border: 1px solid #475569;
+            padding: 3px 2px;
+            vertical-align: middle;
+            overflow: hidden;
+        }
+        #award-table thead th {
+            border-color: #334155;
+            line-height: 1.1;
+        }
+
+        /* Vertical Subject Column Header Styling */
+        .sub-th-cell {
+            height: 98px;
+            padding: 4px 2px !important;
+            vertical-align: bottom !important;
+        }
+        .sub-header-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 90px;
+            gap: 4px;
+        }
+        .sub-header-title {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            max-height: 70px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1;
+        }
+        .sub-header-max {
+            display: block;
+            font-size: 9px;
+            font-weight: 800;
+            color: #fde047;
+            line-height: 1;
+        }
+
+        /* Clean Print Media Rules for Official A4 Register */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 6mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .register-sheet {
+                box-shadow: none !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                padding: 8px 10px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .table-wrapper {
+                overflow: visible !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                width: 100% !important;
+            }
+            #award-table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                font-size: 10px !important;
+            }
+            #award-table th,
+            #award-table td {
+                border: 1px solid #000000 !important;
+                padding: 2px 1px !important;
+            }
+            .sub-header-max {
+                color: #000000 !important;
+            }
+            #award-table input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                font-size: 10px !important;
+                color: #000000 !important;
+            }
+            #summary-bar {
+                page-break-inside: avoid;
+                margin-top: 8px !important;
+                padding: 6px !important;
+            }
+            .signatures-footer {
+                page-break-inside: avoid;
+                margin-top: 26px !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Control Navigation Bar (Hidden on Print) -->
+    <header class="no-print bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 py-3 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center font-extrabold text-lg text-white shadow">
+                    AL
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">Award List & Result Sheet Generator</h1>
+                    <p class="text-xs text-slate-400">Auto Total • Percentage • Grade • Position • HD Image</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-open-scanner" type="button" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>📷</span>
+                    <span>Live Camera Scan (Auto)</span>
+                </button>
+                <button id="btn-toggle-setup" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                    <span>⚙️</span>
+                    <span id="toggle-setup-label">Hide Test Setup</span>
+                </button>
+                <button id="btn-export-png" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>🖼️</span>
+                    <span>Download Sheet Image (PNG)</span>
+                </button>
+                <button id="btn-print-orientation" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold px-2.5 py-2 rounded-lg transition flex items-center gap-1 cursor-pointer" title="Switch A4 Print Orientation">
+                    <span>📐</span>
+                    <span id="print-orient-label">A4: Landscape</span>
+                </button>
+                <button id="btn-print-pdf" type="button" class="bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>🖨️</span>
+                    <span>Print / PDF</span>
+                </button>
+                <button id="btn-export-csv" type="button" class="bg-amber-600 hover:bg-amber-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <span>📊</span>
+                    <span>Excel (CSV)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Non-blocking Notification Toast -->
+    <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">Saved!</span>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 flex flex-col gap-5">
+
+        <!-- ===================================================================== -->
+        <!-- 1. PRE-TEST SETUP PANEL (HAR TEST SE PEHLE SETTINGS & SUBJECTS)       -->
+        <!-- ===================================================================== -->
+        <section id="setup-panel" class="no-print bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                        <span>📋</span>
+                        <span>Pre-Test Setup (Paper / Examination Configuration)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Har test se pehle institute, class, subjects, max marks aur Sr./Roll No. yahan set karein.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-clear-marks" type="button" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        🧹 Clear Marks Only (New Test)
+                    </button>
+                    <button id="btn-reset-sample" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        🔄 Reset Default Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 1: Institute & Exam Metadata -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Institute / School / College Name</label>
+                    <input type="text" id="cfg-institute" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm font-semibold outline-none" placeholder="e.g. GOVT. HIGHER SECONDARY SCHOOL">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Sub-Title / Campus / Session</label>
+                    <input type="text" id="cfg-subtitle" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm outline-none" placeholder="e.g. Academic Session 2026">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Exam / Test Title</label>
+                    <input type="text" id="cfg-exam" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm font-semibold outline-none" placeholder="e.g. EXAMINATION AWARD LIST">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Class & Section</label>
+                    <input type="text" id="cfg-class" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm outline-none" placeholder="e.g. 10th - Science (Section A)">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Result / Award List Date</label>
+                    <input type="date" id="cfg-date" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Start Sr. No.</label>
+                        <input type="number" id="cfg-start-sr" min="1" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Start Roll No.</label>
+                        <input type="number" id="cfg-start-roll" min="1" class="w-full bg-slate-50 border border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-sm font-bold outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Passing Rules & Optional Columns -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <label for="cfg-pass-pct" class="text-xs font-bold text-slate-700">Passing Percentage (%):</label>
+                        <input type="number" id="cfg-pass-pct" min="1" max="100" class="w-20 bg-white border border-slate-300 focus:border-emerald-600 rounded-lg px-2.5 py-1.5 text-sm font-bold text-center outline-none">
+                    </div>
+
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="cfg-subject-pass-rule" class="w-4 h-4 rounded accent-emerald-600">
+                        <span>Pass in Every Subject (Subject-wise Rule)</span>
+                    </label>
+
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="cfg-show-father" class="w-4 h-4 rounded accent-emerald-600">
+                        <span>Show Father's Name Column</span>
+                    </label>
+                </div>
+
+                <div class="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-3 py-1.5 rounded-lg">
+                    Grand Total Max Marks: <span id="setup-grand-total" class="text-sm font-black">0</span>
+                </div>
+            </div>
+
+            <!-- Row 3: Dynamic Subjects & Max Marks Manager (Add / Edit / Delete Columns) -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">📚 Subjects / Columns Manager (Add, Edit or Delete Columns)</span>
+                    <button id="btn-add-subject" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition cursor-pointer">
+                        + Add Subject Column
+                    </button>
+                </div>
+                <div id="subjects-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    <!-- Dynamic subject cards injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 2. OFFICIAL AWARD LIST REGISTER (LIVE, PRINTABLE & HD PNG EXPORT)     -->
+        <!-- ===================================================================== -->
+        <section id="register-capture-area" class="register-sheet rounded-2xl p-4 sm:p-8 border border-slate-300">
+            
+            <!-- Official Register Header (Clean header starting directly with Institute Name) -->
+            <div class="text-center border-b-2 border-slate-900 pb-4 mb-4">
+                <h2 id="view-institute" class="official-serif text-xl sm:text-2xl font-bold text-slate-900 uppercase tracking-wide">
+                    GOVT. ABBASSIA HIGHER SECONDARY SCHOOL BAHAWALPUR
+                </h2>
+                <p id="view-subtitle" class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
+                    Academic Session 2026
+                </p>
+                <div class="mt-2 inline-block border border-slate-800 bg-slate-100 px-4 py-1 rounded text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                    <span id="view-exam">EXAMINATION AWARD LIST</span>
+                </div>
+
+                <!-- Metadata Strip -->
+                <div class="mt-3 pt-2.5 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-800">
+                    <div>Class & Section: <span id="view-class" class="font-extrabold underline">10th - Science (A)</span></div>
+                    <div>Passing Criteria: <span id="view-pass-rule" class="font-bold">33% (Subject-wise)</span></div>
+                    <div>Date: <span id="view-date" class="font-bold">2026-11-26</span></div>
+                </div>
+            </div>
+
+            <!-- Top Row & Column Action Toolbar (Hidden on Print) -->
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-add-student" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition cursor-pointer">
+                        + Add Student Row
+                    </button>
+                    <button id="btn-add-5-students" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+                        + Add 5 Rows
+                    </button>
+                    <button id="btn-add-subject-quick" type="button" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm transition cursor-pointer">
+                        + Add Subject Column
+                    </button>
+                    <button id="btn-auto-roll" type="button" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer" title="Re-number all Roll Nos sequentially from Start Roll No.">
+                        🔢 Auto-Sequence Roll Nos
+                    </button>
+                </div>
+                <div class="text-[11px] text-slate-500 font-medium">
+                    💡 Tip: <kbd class="bg-white border border-slate-300 px-1.5 py-0.5 rounded">Enter</kbd> / <kbd class="bg-white border border-slate-300 px-1.5 py-0.5 rounded">Arrows</kbd> se move karein • Absent ke liye <b>A</b> dabayein
+                </div>
+            </div>
+
+            <!-- Main Award List Table -->
+            <div class="table-wrapper overflow-x-auto border border-slate-800 rounded-lg">
+                <table class="w-full border-collapse text-left text-xs" id="award-table">
+                    <colgroup id="award-colgroup">
+                        <!-- Exact compact column widths injected by JS -->
+                    </colgroup>
+                    <thead id="award-thead" class="bg-slate-900 text-white">
+                        <!-- Rendered dynamically by JS -->
+                    </thead>
+                    <tbody id="award-tbody" class="divide-y divide-slate-300">
+                        <!-- Rendered dynamically by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bottom Quick Add Row Bar (Hidden on Print) -->
+            <div class="no-print mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button id="btn-add-student-bottom" type="button" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        + Add Student Row
+                    </button>
+                    <button id="btn-add-5-students-bottom" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        + Add 5 Rows
+                    </button>
+                </div>
+                <span id="row-count-badge" class="text-xs font-semibold text-slate-500">Total Rows: 0</span>
+            </div>
+
+            <!-- Class Result Summary Bar -->
+            <div id="summary-bar" class="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 bg-slate-50 border border-slate-300 rounded-xl p-3 text-center">
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Total Students</div>
+                    <div id="stat-total" class="text-base sm:text-lg font-black text-slate-900">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Appeared</div>
+                    <div id="stat-appeared" class="text-base sm:text-lg font-black text-sky-700">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Passed</div>
+                    <div id="stat-passed" class="text-base sm:text-lg font-black text-emerald-600">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Failed</div>
+                    <div id="stat-failed" class="text-base sm:text-lg font-black text-red-600">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Pass %</div>
+                    <div id="stat-pass-pct" class="text-base sm:text-lg font-black text-emerald-700">0%</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Highest Marks</div>
+                    <div id="stat-highest" class="text-base sm:text-lg font-black text-amber-600">0</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-lg p-2 col-span-2 sm:col-span-1">
+                    <div class="text-[10px] uppercase font-bold text-slate-500">Class Avg %</div>
+                    <div id="stat-avg" class="text-base sm:text-lg font-black text-indigo-700">0%</div>
+                </div>
+            </div>
+
+            <!-- Official Signatures Footer -->
+            <div class="signatures-footer mt-10 pt-4 grid grid-cols-3 gap-6 text-center text-xs sm:text-sm font-bold text-slate-800">
+                <div>
+                    <div class="border-t border-slate-800 w-36 sm:w-48 mx-auto pt-1.5">Class Teacher / Incharge</div>
+                </div>
+                <div>
+                    <div class="border-t border-slate-800 w-36 sm:w-48 mx-auto pt-1.5">Controller of Examinations</div>
+                </div>
+                <div>
+                    <div class="border-t border-slate-800 w-36 sm:w-48 mx-auto pt-1.5">Principal / Head of Institution</div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- HANDS-FREE LIVE CAMERA AUTO-SCANNER MODAL (NO GALLERY / NO SHUTTER)   -->
+    <!-- ===================================================================== -->
+    <div id="scanner-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 text-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="bg-slate-950 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base leading-tight text-white">Auto Paper Scanner (Hands-Free Camera)</h3>
+                        <p class="text-[11px] text-slate-400">Mobile ko paper ke upar rakhein — page clear hote hi khud scan ho jayega</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-toggle-torch" type="button" class="hidden bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer" title="Toggle Flash/Torch">🔦 Flash</button>
+                    <button id="btn-switch-camera" type="button" class="hidden bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer" title="Switch Camera">🔄 Cam</button>
+                    <button id="btn-close-scanner" type="button" class="text-slate-300 hover:text-white bg-slate-800 hover:bg-red-600 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-3 sm:p-4 flex flex-col gap-3 max-h-[86vh] overflow-y-auto">
+                <!-- Target Subject Selector Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2">
+                    <label for="scanner-target-subject" class="text-xs font-bold text-slate-300">Subject:</label>
+                    <select id="scanner-target-subject" class="flex-1 min-w-[180px] bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                        <option value="AUTO">✨ Auto-Detect Subject from Paper</option>
+                    </select>
+                    <label class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 cursor-pointer select-none">
+                        <input type="checkbox" id="scanner-auto-apply-direct" checked class="rounded accent-emerald-500">
+                        <span>Auto-fill directly</span>
+                    </label>
+                </div>
+
+                <!-- LIVE CAMERA VIEWFINDER -->
+                <div id="live-camera-container" class="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-black rounded-xl overflow-hidden border-2 border-slate-700 shadow-inner">
+                    <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+                    <!-- White Shutter Flash Effect on Auto-Capture -->
+                    <div id="scanner-flash-fx" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-200"></div>
+
+                    <!-- Document Alignment Frame & Corner Brackets -->
+                    <div class="pointer-events-none absolute inset-4 sm:inset-6 flex items-center justify-center">
+                        <div id="scanner-guide-box" class="relative w-full h-full border-2 border-dashed border-white/50 rounded-xl transition-colors duration-200">
+                            <span class="absolute -top-0.5 -left-0.5 w-7 h-7 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg"></span>
+                            <span class="absolute -top-0.5 -right-0.5 w-7 h-7 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg"></span>
+                            <span class="absolute -bottom-0.5 -left-0.5 w-7 h-7 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg"></span>
+                            <span class="absolute -bottom-0.5 -right-0.5 w-7 h-7 border-b-4 border-r-4 border-emerald-400 rounded-br-lg"></span>
+                            <div id="scanner-laser-line" class="absolute left-2 right-2 top-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse"></div>
+                        </div>
+                    </div>
+
+                    <!-- Top Telemetry Pills -->
+                    <div class="pointer-events-none absolute top-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-bold">
+                        <span id="telemetry-focus" class="bg-slate-950/80 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-full">Focus: Checking...</span>
+                        <span id="telemetry-stability" class="bg-slate-950/80 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-full">Steady: Checking...</span>
+                    </div>
+
+                    <!-- Bottom Auto-Capture Status & Progress Bar -->
+                    <div class="pointer-events-none absolute bottom-3 left-4 right-4 bg-slate-950/85 backdrop-blur border border-slate-700 rounded-xl p-2.5 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span id="scanner-status-text" class="text-amber-300">Paper ko frame ke andar rakhein...</span>
+                            <span id="scanner-progress-pct" class="text-emerald-400 font-black">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="scanner-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-500 transition-all duration-150" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Camera Permission / Error Overlay -->
+                    <div id="scanner-cam-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-4 sm:p-6 text-center overflow-y-auto">
+                        <span class="text-3xl mb-1.5">🚫📷</span>
+                        <p id="scanner-cam-error-msg" class="text-sm font-bold text-red-400 mb-2">Camera access nahi mil saka.</p>
+                        <div id="scanner-cam-guidance" class="text-left text-[11px] sm:text-xs text-slate-300 bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-3 max-w-md w-full space-y-1.5">
+                            <p class="font-bold text-amber-300">Wajah aur Hal (Urdu / Roman Urdu):</p>
+                            <p>• Agar file <code class="text-sky-300">content://</code> ya <code class="text-sky-300">file://</code> se khuli hai, to mobile browser security ki wajah se live camera block kar deta hai.</p>
+                            <p>• Live camera chalane ke liye page ko <b>HTTPS</b> ya <b>localhost</b> par open karein aur Chrome me <b>Site Settings → Camera → Allow</b> set karein.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button id="btn-retry-camera" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">🔄 Dobara Camera On Karein</button>
+                            <button id="btn-open-quick-entry" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">✍️ Quick Marks Entry (Fallback)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Marks Entry Fallback Panel (When Camera is Blocked on content:// or file://) -->
+                <div id="scanner-quick-fallback" class="hidden bg-slate-950 border border-indigo-500/40 rounded-xl p-3.5 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-indigo-300">✍️ Quick Marks Entry Fallback (Camera Blocked)</span>
+                        <button id="btn-back-to-camera" type="button" class="text-[11px] font-bold text-slate-300 hover:text-white underline cursor-pointer">← Camera View</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Jab tak HTTPS/localhost par camera open na ho, yahan Roll No ya Student Name aur Marks darj karke seedha list me add karein:
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input type="text" id="fb-roll" class="bg-slate-900 border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-2 text-xs font-bold text-white outline-none" placeholder="Roll No (e.g. 101)">
+                        <input type="text" id="fb-name" class="bg-slate-900 border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-2 text-xs font-semibold text-white outline-none" placeholder="Student Name">
+                        <input type="number" id="fb-marks" min="0" class="bg-slate-900 border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-2 text-xs font-extrabold text-white outline-none" placeholder="Marks (e.g. 85)">
+                        <button id="btn-fb-add-entry" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs px-3 py-2 rounded-lg cursor-pointer transition">
+                            + Add & Apply
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Auto-Captured Frame Preview + AI OCR Spinner -->
+                <div id="scanner-loading" class="hidden bg-indigo-950/80 border border-indigo-500/40 rounded-xl p-3.5 flex items-center gap-3">
+                    <img id="scanner-captured-thumb" src="" alt="Captured Paper" class="w-16 h-16 rounded-lg object-cover border border-indigo-400 shrink-0">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                            <p class="text-xs sm:text-sm font-bold text-emerald-300">Auto-Capture Complete! AI Numbers Parh Raha Hai...</p>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-0.5">Student Name, Roll No aur Obtained Marks extract ho rahe hain...</p>
+                    </div>
+                </div>
+
+                <!-- Extracted Results Review & Next Paper Action -->
+                <div id="scanner-results-section" class="hidden bg-white text-slate-900 rounded-xl p-3 flex flex-col gap-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg">
+                            ✅ Extracted Entries (<span id="scanner-found-count">0</span>)
+                        </span>
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="scanner-auto-add-new" checked class="rounded accent-indigo-600">
+                            <span>Naye students ko list me khud add karein</span>
+                        </label>
+                    </div>
+
+                    <div class="border border-slate-300 rounded-xl overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-800 text-white">
+                                <tr>
+                                    <th class="p-2">Roll No</th>
+                                    <th class="p-2">Student Name</th>
+                                    <th class="p-2">Subject</th>
+                                    <th class="p-2 text-center">Marks / Absent</th>
+                                    <th class="p-2 text-center">Match</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scanner-results-tbody" class="divide-y divide-slate-200 bg-white">
+                                <!-- Extracted rows populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button id="btn-scan-next-paper" type="button" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                            <span>📷</span>
+                            <span>Scan Next Paper (Auto)</span>
+                        </button>
+                        <button id="btn-apply-scanned-marks" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                            <span>✅</span>
+                            <span>Apply & Close</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE MANAGEMENT & PERSISTENCE (SCHEMA V3 - GUARANTEED RELIABLE)
+        // =========================================================================
+        const STORAGE_KEY = 'award_list_studio_state_v3';
+
+        function getDefaultState() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            return {
+                config: {
+                    institute: 'GOVT. ABBASSIA HIGHER SECONDARY SCHOOL BAHAWALPUR',
+                    subtitle: 'Academic Session 2026',
+                    exam: 'EXAMINATION AWARD LIST',
+                    className: '10th - Science (Section A)',
+                    date: todayStr,
+                    startSr: 1,
+                    startRoll: 101,
+                    passPercentage: 33,
+                    subjectWisePass: true,
+                    showFatherName: false
+                },
+                subjects: [
+                    { id: 'sub_1', name: 'English', max: 100 },
+                    { id: 'sub_2', name: 'Urdu', max: 100 },
+                    { id: 'sub_3', name: 'Math', max: 100 },
+                    { id: 'sub_4', name: 'Physics', max: 100 },
+                    { id: 'sub_5', name: 'Chemistry', max: 100 },
+                    { id: 'sub_6', name: 'Pak Studies', max: 50 },
+                    { id: 'sub_7', name: 'Islamiat', max: 50 },
+                    { id: 'sub_8', name: 'Biology', max: 100 }
+                ],
+                students: [
+                    {
+                        id: 'st_1',
+                        rollNo: '101',
+                        name: 'Ahmed Jamil',
+                        fatherName: 'Muhammad Jamil',
+                        absent: false,
+                        marks: { sub_1: 86, sub_2: 82, sub_3: 94, sub_4: 88, sub_5: 90, sub_6: 44, sub_7: 46, sub_8: 91 }
+                    },
+                    {
+                        id: 'st_2',
+                        rollNo: '102',
+                        name: 'Ayesha Siddiqua',
+                        fatherName: 'Tariq Mahmood',
+                        absent: false,
+                        marks: { sub_1: 91, sub_2: 89, sub_3: 96, sub_4: 92, sub_5: 93, sub_6: 47, sub_7: 48, sub_8: 95 }
+                    },
+                    {
+                        id: 'st_3',
+                        rollNo: '103',
+                        name: 'Usman Khan',
+                        fatherName: 'Aslam Khan',
+                        absent: false,
+                        marks: { sub_1: 68, sub_2: 72, sub_3: 75, sub_4: 64, sub_5: 69, sub_6: 35, sub_7: 38, sub_8: 71 }
+                    },
+                    {
+                        id: 'st_4',
+                        rollNo: '104',
+                        name: 'Fatima Zahra',
+                        fatherName: 'Zafar Iqbal',
+                        absent: false,
+                        marks: { sub_1: 79, sub_2: 81, sub_3: 84, sub_4: 76, sub_5: 78, sub_6: 41, sub_7: 43, sub_8: 80 }
+                    },
+                    {
+                        id: 'st_5',
+                        rollNo: '105',
+                        name: 'Bilal Ahmed',
+                        fatherName: 'Bashir Ahmed',
+                        absent: false,
+                        marks: { sub_1: 52, sub_2: 58, sub_3: 24, sub_4: 45, sub_5: 49, sub_6: 28, sub_7: 31, sub_8: 50 }
+                    },
+                    {
+                        id: 'st_6',
+                        rollNo: '106',
+                        name: 'Zainab Bibi',
+                        fatherName: 'Ghulam Mustafa',
+                        absent: false,
+                        marks: { sub_1: 74, sub_2: 76, sub_3: 69, sub_4: 71, sub_5: 73, sub_6: 39, sub_7: 40, sub_8: 75 }
+                    },
+                    {
+                        id: 'st_7',
+                        rollNo: '107',
+                        name: 'Ali Hassan',
+                        fatherName: 'Riaz Hussain',
+                        absent: true,
+                        marks: {}
+                    }
+                ]
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.config || !Array.isArray(parsed.subjects) || !Array.isArray(parsed.students)) {
+                    return getDefaultState();
+                }
+                return parsed;
+            } catch (e) {
+                return getDefaultState();
+            }
+        }
+
+        let appState = loadState();
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Could not persist state to localStorage', e);
+            }
+        }
+
+        // =========================================================================
+        // 2. RESULT CALCULATION ENGINE (TOTAL, %, GRADE, PASS/FAIL, POSITION)
+        // =========================================================================
+        function computeGrade(pct) {
+            if (pct >= 90) return 'A+';
+            if (pct >= 80) return 'A';
+            if (pct >= 70) return 'B';
+            if (pct >= 60) return 'C';
+            if (pct >= 50) return 'D';
+            if (pct >= 33) return 'E';
+            return 'F';
+        }
+
+        function formatOrdinal(rank) {
+            const j = rank % 10;
+            const k = rank % 100;
+            if (j === 1 && k !== 11) return rank + 'st';
+            if (j === 2 && k !== 12) return rank + 'nd';
+            if (j === 3 && k !== 13) return rank + 'rd';
+            return rank + 'th';
+        }
+
+        function evaluateResults() {
+            const subjects = appState.subjects;
+            const passPct = Math.min(100, Math.max(1, Number(appState.config.passPercentage) || 33));
+            const subjectWisePass = Boolean(appState.config.subjectWisePass);
+            const startSr = Math.max(1, Number(appState.config.startSr) || 1);
+
+            const grandMax = subjects.reduce((acc, s) => acc + (Number(s.max) || 0), 0);
+
+            const rows = appState.students.map((st, index) => {
+                const srNo = startSr + index;
+                if (st.absent) {
+                    return {
+                        ...st,
+                        srNo,
+                        obtained: 0,
+                        percentage: 0,
+                        grade: 'AB',
+                        status: 'ABSENT',
+                        isPass: false,
+                        failedSubjects: {},
+                        position: '—'
+                    };
+                }
+
+                let obtained = 0;
+                let allSubjectsPassed = true;
+                const failedSubjects = {};
+
+                subjects.forEach(sub => {
+                    const maxVal = Number(sub.max) || 0;
+                    const rawMark = st.marks && st.marks[sub.id] !== undefined && st.marks[sub.id] !== ''
+                        ? Number(st.marks[sub.id])
+                        : 0;
+                    const safeMark = isNaN(rawMark) ? 0 : rawMark;
+                    obtained += safeMark;
+
+                    const subPct = maxVal > 0 ? (safeMark / maxVal) * 100 : 100;
+                    if (subPct < passPct) {
+                        failedSubjects[sub.id] = true;
+                        allSubjectsPassed = false;
+                    }
+                });
+
+                const percentage = grandMax > 0 ? (obtained / grandMax) * 100 : 0;
+                const overallPassed = percentage >= passPct;
+                const isPass = subjectWisePass ? (overallPassed && allSubjectsPassed) : overallPassed;
+                const grade = isPass ? computeGrade(percentage) : 'F';
+
+                return {
+                    ...st,
+                    srNo,
+                    obtained,
+                    percentage,
+                    grade,
+                    status: isPass ? 'PASS' : 'FAIL',
+                    isPass,
+                    failedSubjects,
+                    position: '—'
+                };
+            });
+
+            // Merit Positions for PASSING students only (handles ties fairly)
+            const passingSorted = rows
+                .filter(r => r.isPass && grandMax > 0)
+                .sort((a, b) => b.obtained - a.obtained);
+
+            let currentRank = 0;
+            let lastScore = null;
+            passingSorted.forEach((studentRow, idx) => {
+                if (lastScore === null || studentRow.obtained < lastScore) {
+                    currentRank = idx + 1;
+                    lastScore = studentRow.obtained;
+                }
+                studentRow.position = formatOrdinal(currentRank);
+            });
+
+            // Summary Statistics
+            const totalStudents = rows.length;
+            const appearedRows = rows.filter(r => !r.absent);
+            const appearedCount = appearedRows.length;
+            const passedCount = rows.filter(r => r.isPass).length;
+            const failedCount = appearedCount - passedCount;
+            const passRatePct = appearedCount > 0 ? ((passedCount / appearedCount) * 100).toFixed(1) + '%' : '0%';
+            const highestMarks = appearedRows.length > 0
+                ? Math.max(...appearedRows.map(r => r.obtained)) + '/' + grandMax
+                : '0/' + grandMax;
+            const avgPct = appearedRows.length > 0
+                ? (appearedRows.reduce((sum, r) => sum + r.percentage, 0) / appearedRows.length).toFixed(1) + '%'
+                : '0%';
+
+            return {
+                rows,
+                grandMax,
+                stats: {
+                    totalStudents,
+                    appearedCount,
+                    passedCount,
+                    failedCount,
+                    passRatePct,
+                    highestMarks,
+                    avgPct
+                }
+            };
+        }
+
+        // =========================================================================
+        // 3. UI RENDERING (SETUP PANEL, SUBJECT COLUMNS & AWARD LIST TABLE)
+        // =========================================================================
+        function renderSetupPanel() {
+            const cfg = appState.config;
+            document.getElementById('cfg-institute').value = cfg.institute || '';
+            document.getElementById('cfg-subtitle').value = cfg.subtitle || '';
+            document.getElementById('cfg-exam').value = cfg.exam || '';
+            document.getElementById('cfg-class').value = cfg.className || '';
+            document.getElementById('cfg-date').value = cfg.date || '';
+            document.getElementById('cfg-start-sr').value = cfg.startSr || 1;
+            document.getElementById('cfg-start-roll').value = cfg.startRoll || 101;
+            document.getElementById('cfg-pass-pct').value = cfg.passPercentage || 33;
+            document.getElementById('cfg-subject-pass-rule').checked = Boolean(cfg.subjectWisePass);
+            document.getElementById('cfg-show-father').checked = Boolean(cfg.showFatherName);
+
+            const container = document.getElementById('subjects-container');
+            container.innerHTML = '';
+
+            appState.subjects.forEach((sub, idx) => {
+                const card = document.createElement('div');
+                card.className = 'flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl p-2 shadow-xs';
+                card.innerHTML = `
+                    <span class="text-[11px] font-black text-slate-400 w-5 text-center">${idx + 1}.</span>
+                    <input type="text" data-sub-id="${sub.id}" class="sub-name-input flex-1 min-w-0 bg-white border border-slate-300 focus:border-emerald-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800 outline-none" value="${escapeHtml(sub.name)}" placeholder="Subject Name">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[10px] font-bold text-slate-500">Max:</span>
+                        <input type="number" min="1" max="1000" data-sub-id="${sub.id}" class="sub-max-input w-14 bg-white border border-slate-300 focus:border-emerald-600 rounded-lg px-1.5 py-1.5 text-xs font-extrabold text-center text-slate-900 outline-none" value="${sub.max}">
+                    </div>
+                    <button type="button" data-sub-id="${sub.id}" class="btn-del-subject text-slate-400 hover:text-red-600 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center font-bold transition cursor-pointer shrink-0" title="Remove Subject Column">✕</button>
+                `;
+                container.appendChild(card);
+            });
+
+            // Bind subject name, max marks, and delete listeners
+            container.querySelectorAll('.sub-name-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const s = appState.subjects.find(item => item.id === e.target.dataset.subId);
+                    if (s) {
+                        s.name = e.target.value;
+                        saveState();
+                        renderRegisterOnly();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.sub-max-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const s = appState.subjects.find(item => item.id === e.target.dataset.subId);
+                    if (s) {
+                        s.max = Math.max(1, Number(e.target.value) || 0);
+                        saveState();
+                        renderRegisterOnly();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.btn-del-subject').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (appState.subjects.length <= 1) {
+                        showToast('Kam az kam 1 subject hona zaroori hai!', '⚠️');
+                        return;
+                    }
+                    const targetId = e.currentTarget.dataset.subId;
+                    appState.subjects = appState.subjects.filter(item => item.id !== targetId);
+                    appState.students.forEach(st => {
+                        if (st.marks) delete st.marks[targetId];
+                    });
+                    saveState();
+                    renderAll();
+                    showToast('Subject column delete ho gaya!', '🗑️');
+                });
+            });
+        }
+
+        function renderRegisterOnly() {
+            const cfg = appState.config;
+            const { rows, grandMax, stats } = evaluateResults();
+
+            // Update Header & Setup Grand Total
+            document.getElementById('view-institute').textContent = cfg.institute || 'INSTITUTE NAME';
+            document.getElementById('view-subtitle').textContent = cfg.subtitle || '';
+            document.getElementById('view-exam').textContent = cfg.exam || 'EXAMINATION AWARD LIST';
+            document.getElementById('view-class').textContent = cfg.className || '—';
+            document.getElementById('view-date').textContent = cfg.date || '—';
+            document.getElementById('view-pass-rule').textContent = `${cfg.passPercentage || 33}% (${cfg.subjectWisePass ? 'Subject-wise' : 'Overall'})`;
+            document.getElementById('setup-grand-total').textContent = grandMax;
+            document.getElementById('row-count-badge').textContent = `Total Rows: ${rows.length} | Subjects: ${appState.subjects.length}`;
+
+            // Build Compact Colgroup so all columns fit cleanly without horizontal overflow
+            const colgroup = document.getElementById('award-colgroup');
+            const subCount = appState.subjects.length;
+            const subColWidth = subCount > 9 ? '32px' : subCount > 6 ? '38px' : '46px';
+
+            let colHtml = `
+                <col style="width: 34px;">
+                <col style="width: 48px;">
+                <col style="width: auto; min-width: 115px;">
+            `;
+            if (cfg.showFatherName) {
+                colHtml += `<col style="width: 110px;">`;
+            }
+            appState.subjects.forEach(() => {
+                colHtml += `<col style="width: ${subColWidth};">`;
+            });
+            colHtml += `
+                <col style="width: 42px;">
+                <col style="width: 42px;">
+                <col style="width: 48px;">
+                <col style="width: 36px;">
+                <col style="width: 54px;">
+                <col style="width: 44px;">
+                <col class="no-print" style="width: 48px;">
+            `;
+            colgroup.innerHTML = colHtml;
+
+            // Render Table Header with Vertical Subject Names
+            const thead = document.getElementById('award-thead');
+            let thHtml = `
+                <tr>
+                    <th class="text-center font-extrabold text-[10px]">Sr.</th>
+                    <th class="text-center font-extrabold text-[10px]">Roll No</th>
+                    <th class="text-left px-2 font-extrabold text-[11px]">Student Name</th>
+            `;
+            if (cfg.showFatherName) {
+                thHtml += `<th class="text-left px-2 font-extrabold text-[11px]">Father's Name</th>`;
+            }
+            appState.subjects.forEach(sub => {
+                thHtml += `
+                    <th class="sub-th-cell text-center bg-slate-900">
+                        <div class="sub-header-wrap">
+                            <span class="sub-header-title" title="${escapeHtml(sub.name)}">${escapeHtml(sub.name)}</span>
+                            <span class="sub-header-max">(${sub.max})</span>
+                        </div>
+                    </th>
+                `;
+            });
+            thHtml += `
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">Obt.</th>
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">Tot.</th>
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">%age</th>
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">Grd</th>
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">Status</th>
+                    <th class="text-center font-extrabold text-[10px] bg-slate-800">Pos.</th>
+                    <th class="no-print text-center font-extrabold text-[10px] bg-slate-950">Act</th>
+                </tr>
+            `;
+            thead.innerHTML = thHtml;
+
+            // Render Student Rows
+            const tbody = document.getElementById('award-tbody');
+            tbody.innerHTML = '';
+
+            rows.forEach((row, rIdx) => {
+                const tr = document.createElement('tr');
+                tr.className = row.absent
+                    ? 'bg-amber-50/70'
+                    : (rIdx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/60 hover:bg-slate-100/70');
+
+                let rowHtml = `
+                    <td class="text-center font-bold text-[11px] text-slate-600">${row.srNo}</td>
+                    <td class="text-center">
+                        <input type="text" data-st-id="${row.id}" class="st-roll-input w-full text-center font-bold text-[11px] bg-transparent focus:bg-yellow-50 outline-none" value="${escapeHtml(row.rollNo)}">
+                    </td>
+                    <td class="px-1">
+                        <input type="text" data-st-id="${row.id}" class="st-name-input w-full font-semibold text-[11px] text-slate-900 bg-transparent focus:bg-yellow-50 outline-none" value="${escapeHtml(row.name)}" placeholder="Student Name">
+                    </td>
+                `;
+
+                if (cfg.showFatherName) {
+                    rowHtml += `
+                        <td class="px-1">
+                            <input type="text" data-st-id="${row.id}" class="st-father-input w-full text-[11px] text-slate-700 bg-transparent focus:bg-yellow-50 outline-none" value="${escapeHtml(row.fatherName || '')}" placeholder="Father Name">
+                        </td>
+                    `;
+                }
+
+                appState.subjects.forEach((sub, sIdx) => {
+                    if (row.absent) {
+                        rowHtml += `<td class="text-center font-black text-[11px] text-amber-700">A</td>`;
+                    } else {
+                        const val = row.marks && row.marks[sub.id] !== undefined ? row.marks[sub.id] : '';
+                        const isFailCell = row.failedSubjects && row.failedSubjects[sub.id];
+                        rowHtml += `
+                            <td class="text-center ${isFailCell ? 'bg-red-50' : ''}">
+                                <input type="number" min="0" max="${sub.max}"
+                                    data-st-id="${row.id}"
+                                    data-sub-id="${sub.id}"
+                                    data-row="${rIdx}"
+                                    data-col="${sIdx}"
+                                    class="st-mark-input w-full text-center font-bold text-[11px] ${isFailCell ? 'text-red-600' : 'text-slate-900'} bg-transparent focus:bg-yellow-100 outline-none"
+                                    value="${val}" placeholder="-">
+                            </td>
+                        `;
+                    }
+                });
+
+                const statusBadge = row.absent
+                    ? `<span class="inline-block bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[9px] px-1 py-0.5 rounded">ABSENT</span>`
+                    : row.isPass
+                    ? `<span class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[9px] px-1.5 py-0.5 rounded">PASS</span>`
+                    : `<span class="inline-block bg-red-100 text-red-700 border border-red-300 font-extrabold text-[9px] px-1.5 py-0.5 rounded">FAIL</span>`;
+
+                const posBadge = row.position !== '—'
+                    ? `<span class="inline-block bg-indigo-100 text-indigo-800 font-black text-[10px] px-1.5 py-0.5 rounded">${row.position}</span>`
+                    : `<span class="text-slate-400 font-bold">—</span>`;
+
+                rowHtml += `
+                    <td class="text-center font-black text-[11px] text-slate-900 bg-slate-100/70">${row.absent ? '—' : row.obtained}</td>
+                    <td class="text-center font-semibold text-[11px] text-slate-600">${grandMax}</td>
+                    <td class="text-center font-extrabold text-[11px] text-slate-900">${row.absent ? '—' : row.percentage.toFixed(1) + '%'}</td>
+                    <td class="text-center font-black text-[11px] ${row.isPass ? 'text-emerald-700' : 'text-red-600'}">${row.grade}</td>
+                    <td class="text-center">${statusBadge}</td>
+                    <td class="text-center">${posBadge}</td>
+                    <td class="no-print text-center">
+                        <div class="flex items-center justify-center gap-0.5">
+                            <button type="button" data-st-id="${row.id}" class="btn-toggle-absent text-[10px] font-black px-1 py-0.5 rounded border ${row.absent ? 'bg-amber-500 text-white border-amber-600' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-amber-100'} cursor-pointer" title="Toggle Absent (A)">A</button>
+                            <button type="button" data-st-id="${row.id}" class="btn-del-student text-[10px] font-bold px-1 py-0.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer" title="Delete Row">✕</button>
+                        </div>
+                    </td>
+                `;
+
+                tr.innerHTML = rowHtml;
+                tbody.appendChild(tr);
+            });
+
+            // Update Summary Statistics Bar
+            document.getElementById('stat-total').textContent = stats.totalStudents;
+            document.getElementById('stat-appeared').textContent = stats.appearedCount;
+            document.getElementById('stat-passed').textContent = stats.passedCount;
+            document.getElementById('stat-failed').textContent = stats.failedCount;
+            document.getElementById('stat-pass-pct').textContent = stats.passRatePct;
+            document.getElementById('stat-highest').textContent = stats.highestMarks;
+            document.getElementById('stat-avg').textContent = stats.avgPct;
+
+            bindTableInputEvents();
+        }
+
+        function bindTableInputEvents() {
+            const tbody = document.getElementById('award-tbody');
+
+            tbody.querySelectorAll('.st-roll-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const st = appState.students.find(s => s.id === e.target.dataset.stId);
+                    if (st) {
+                        st.rollNo = e.target.value;
+                        saveState();
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.st-name-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const st = appState.students.find(s => s.id === e.target.dataset.stId);
+                    if (st) {
+                        st.name = e.target.value;
+                        saveState();
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.st-father-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const st = appState.students.find(s => s.id === e.target.dataset.stId);
+                    if (st) {
+                        st.fatherName = e.target.value;
+                        saveState();
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.st-mark-input').forEach(inp => {
+                inp.addEventListener('change', (e) => {
+                    const stId = e.target.dataset.stId;
+                    const subId = e.target.dataset.subId;
+                    const st = appState.students.find(s => s.id === stId);
+                    const sub = appState.subjects.find(s => s.id === subId);
+                    if (!st || !sub) return;
+
+                    if (!st.marks) st.marks = {};
+                    const raw = e.target.value.trim();
+                    if (raw === '') {
+                        delete st.marks[subId];
+                    } else {
+                        const num = Math.min(Number(sub.max) || 100, Math.max(0, Number(raw) || 0));
+                        st.marks[subId] = num;
+                    }
+                    saveState();
+                    renderRegisterOnly();
+                });
+
+                // Keyboard arrow & Enter navigation
+                inp.addEventListener('keydown', (e) => {
+                    const r = Number(e.target.dataset.row);
+                    const c = Number(e.target.dataset.col);
+                    let targetSelector = null;
+
+                    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        targetSelector = `.st-mark-input[data-row="${r + 1}"][data-col="${c}"]`;
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        targetSelector = `.st-mark-input[data-row="${r - 1}"][data-col="${c}"]`;
+                    } else if (e.key === 'ArrowRight' && e.target.selectionStart === e.target.value.length) {
+                        targetSelector = `.st-mark-input[data-row="${r}"][data-col="${c + 1}"]`;
+                    } else if (e.key === 'ArrowLeft' && e.target.selectionStart === 0) {
+                        targetSelector = `.st-mark-input[data-row="${r}"][data-col="${c - 1}"]`;
+                    }
+
+                    if (targetSelector) {
+                        const nextEl = tbody.querySelector(targetSelector);
+                        if (nextEl) {
+                            nextEl.focus();
+                            nextEl.select();
+                        }
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.btn-toggle-absent').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const st = appState.students.find(s => s.id === e.currentTarget.dataset.stId);
+                    if (st) {
+                        st.absent = !st.absent;
+                        saveState();
+                        renderRegisterOnly();
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.btn-del-student').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const stId = e.currentTarget.dataset.stId;
+                    appState.students = appState.students.filter(s => s.id !== stId);
+                    saveState();
+                    renderRegisterOnly();
+                    showToast('Student row delete ho gayi!', '🗑️');
+                });
+            });
+        }
+
+        function renderAll() {
+            renderSetupPanel();
+            renderRegisterOnly();
+        }
+
+        // =========================================================================
+        // 4. SELF-CONTAINED 2X HD CANVAS SHEET IMAGE RENDERER (ZERO CLIPPING)
+        // =========================================================================
+        function downloadAwardListPNG() {
+            try {
+                const cfg = appState.config;
+                const { rows, grandMax, stats } = evaluateResults();
+                const subjects = appState.subjects;
+
+                // High-Resolution Canvas Dimensions (1600px wide, dynamic height for all rows)
+                const W = 1600;
+                const margin = 44;
+                const innerW = W - margin * 2;
+                const headerH = 185;
+                const tableHeadH = 132;
+                const rowH = 38;
+                const bodyH = Math.max(1, rows.length) * rowH;
+                const summaryH = 92;
+                const footerH = 110;
+                const H = margin * 2 + headerH + tableHeadH + bodyH + summaryH + footerH + 40;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // White Paper Background + Outer Official Border
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(20, 20, W - 40, H - 40);
+
+                let y = margin;
+
+                // 1. Official Header (Institute, Subtitle, Exam Title, Class/Date Strip)
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 30px Georgia, serif';
+                ctx.fillText((cfg.institute || 'INSTITUTE NAME').toUpperCase(), W / 2, y + 32);
+
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 17px Inter, sans-serif';
+                ctx.fillText(cfg.subtitle || '', W / 2, y + 60);
+
+                // Exam Title Pill Box
+                const examTitle = (cfg.exam || 'EXAMINATION AWARD LIST').toUpperCase();
+                ctx.font = '800 18px Inter, sans-serif';
+                const badgeW = Math.max(320, ctx.measureText(examTitle).width + 54);
+                const badgeX = (W - badgeW) / 2;
+                const badgeY = y + 76;
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(badgeX, badgeY, badgeW, 34);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(badgeX, badgeY, badgeW, 34);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(examTitle, W / 2, badgeY + 23);
+
+                // Metadata Strip
+                const metaY = y + 144;
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(margin, metaY - 22);
+                ctx.lineTo(W - margin, metaY - 22);
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 16px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`Class & Section: ${cfg.className || '—'}`, margin, metaY);
+
+                ctx.textAlign = 'center';
+                ctx.fillText(`Passing Criteria: ${cfg.passPercentage || 33}% (${cfg.subjectWisePass ? 'Subject-wise' : 'Overall'})`, W / 2, metaY);
+
+                ctx.textAlign = 'right';
+                ctx.fillText(`Date: ${cfg.date || '—'}`, W - margin, metaY);
+
+                // Thick divider below header
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(margin, y + headerH - 12);
+                ctx.lineTo(W - margin, y + headerH - 12);
+                ctx.stroke();
+
+                y += headerH;
+
+                // 2. Column Width Calculation (100% Exact Fit inside innerW)
+                const fixedLeft = [
+                    { key: 'sr', label: 'Sr.', w: 52 },
+                    { key: 'roll', label: 'Roll No', w: 78 }
+                ];
+                const fixedRight = [
+                    { key: 'obt', label: 'Obt.', w: 66 },
+                    { key: 'tot', label: 'Tot.', w: 66 },
+                    { key: 'pct', label: '%age', w: 78 },
+                    { key: 'grd', label: 'Grd', w: 56 },
+                    { key: 'status', label: 'Status', w: 86 },
+                    { key: 'pos', label: 'Pos.', w: 68 }
+                ];
+
+                const subCount = subjects.length;
+                const subW = subCount > 10 ? 44 : subCount > 7 ? 52 : 62;
+                const subjectsTotalW = subCount * subW;
+                const fixedSum = 52 + 78 + 66 + 66 + 78 + 56 + 86 + 68 + subjectsTotalW;
+                const remainingW = Math.max(220, innerW - fixedSum);
+
+                const nameCols = cfg.showFatherName
+                    ? [
+                        { key: 'name', label: 'Student Name', w: Math.floor(remainingW * 0.54) },
+                        { key: 'father', label: "Father's Name", w: remainingW - Math.floor(remainingW * 0.54) }
+                    ]
+                    : [
+                        { key: 'name', label: 'Student Name', w: remainingW }
+                    ];
+
+                const allCols = [
+                    ...fixedLeft,
+                    ...nameCols,
+                    ...subjects.map(s => ({ key: 'sub', sub: s, w: subW })),
+                    ...fixedRight
+                ];
+
+                // Draw Table Header Row
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(margin, y, innerW, tableHeadH);
+
+                let cx = margin;
+                allCols.forEach(col => {
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(cx, y, col.w, tableHeadH);
+
+                    if (col.key === 'sub') {
+                        // Vertical Subject Name + Yellow Max Marks at bottom
+                        ctx.save();
+                        ctx.translate(cx + col.w / 2, y + tableHeadH - 30);
+                        ctx.rotate(-Math.PI / 2);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 14px Inter, sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.textBaseline = 'middle';
+                        const maxLabelLen = tableHeadH - 38;
+                        let titleText = col.sub.name || '';
+                        while (titleText.length > 2 && ctx.measureText(titleText).width > maxLabelLen) {
+                            titleText = titleText.slice(0, -1);
+                        }
+                        ctx.fillText(titleText, 0, 0);
+                        ctx.restore();
+
+                        ctx.fillStyle = '#fde047';
+                        ctx.font = '800 12px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'alphabetic';
+                        ctx.fillText(`(${col.sub.max})`, cx + col.w / 2, y + tableHeadH - 8);
+                    } else {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '800 14px Inter, sans-serif';
+                        ctx.textAlign = col.key === 'name' || col.key === 'father' ? 'left' : 'center';
+                        ctx.textBaseline = 'middle';
+                        const tx = (col.key === 'name' || col.key === 'father') ? cx + 10 : cx + col.w / 2;
+                        ctx.fillText(col.label, tx, y + tableHeadH / 2);
+                    }
+
+                    cx += col.w;
+                });
+
+                y += tableHeadH;
+
+                // 3. Draw Every Student Row
+                rows.forEach((row, rIdx) => {
+                    ctx.fillStyle = row.absent ? '#fffbeb' : (rIdx % 2 === 0 ? '#ffffff' : '#f8fafc');
+                    ctx.fillRect(margin, y, innerW, rowH);
+
+                    let rx = margin;
+                    allCols.forEach(col => {
+                        ctx.strokeStyle = '#64748b';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(rx, y, col.w, rowH);
+
+                        const midY = y + rowH / 2;
+                        ctx.textBaseline = 'middle';
+
+                        if (col.key === 'sr') {
+                            ctx.fillStyle = '#475569';
+                            ctx.font = 'bold 13px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(String(row.srNo), rx + col.w / 2, midY);
+                        } else if (col.key === 'roll') {
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = 'bold 13px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(String(row.rollNo || ''), rx + col.w / 2, midY);
+                        } else if (col.key === 'name') {
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = '700 14px Inter, sans-serif';
+                            ctx.textAlign = 'left';
+                            ctx.fillText(String(row.name || ''), rx + 10, midY);
+                        } else if (col.key === 'father') {
+                            ctx.fillStyle = '#334155';
+                            ctx.font = '500 13px Inter, sans-serif';
+                            ctx.textAlign = 'left';
+                            ctx.fillText(String(row.fatherName || ''), rx + 10, midY);
+                        } else if (col.key === 'sub') {
+                            if (row.absent) {
+                                ctx.fillStyle = '#b45309';
+                                ctx.font = '800 13px Inter, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText('A', rx + col.w / 2, midY);
+                            } else {
+                                const isFail = row.failedSubjects && row.failedSubjects[col.sub.id];
+                                if (isFail) {
+                                    ctx.fillStyle = '#fef2f2';
+                                    ctx.fillRect(rx + 1, y + 1, col.w - 2, rowH - 2);
+                                }
+                                const val = row.marks && row.marks[col.sub.id] !== undefined ? String(row.marks[col.sub.id]) : '-';
+                                ctx.fillStyle = isFail ? '#dc2626' : '#0f172a';
+                                ctx.font = '700 13px Inter, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText(val, rx + col.w / 2, midY);
+                            }
+                        } else if (col.key === 'obt') {
+                            ctx.fillStyle = '#f1f5f9';
+                            ctx.fillRect(rx + 1, y + 1, col.w - 2, rowH - 2);
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = '800 14px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(row.absent ? '—' : String(row.obtained), rx + col.w / 2, midY);
+                        } else if (col.key === 'tot') {
+                            ctx.fillStyle = '#475569';
+                            ctx.font = '600 13px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(String(grandMax), rx + col.w / 2, midY);
+                        } else if (col.key === 'pct') {
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = '800 13px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(row.absent ? '—' : row.percentage.toFixed(1) + '%', rx + col.w / 2, midY);
+                        } else if (col.key === 'grd') {
+                            ctx.fillStyle = row.isPass ? '#047857' : '#dc2626';
+                            ctx.font = '800 13px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(row.grade, rx + col.w / 2, midY);
+                        } else if (col.key === 'status') {
+                            const pillW = col.w - 14;
+                            const pillH = 22;
+                            const px = rx + 7;
+                            const py = y + (rowH - pillH) / 2;
+                            ctx.fillStyle = row.absent ? '#fef3c7' : (row.isPass ? '#d1fae5' : '#fee2e2');
+                            ctx.fillRect(px, py, pillW, pillH);
+                            ctx.fillStyle = row.absent ? '#92400e' : (row.isPass ? '#065f46' : '#b91c1c');
+                            ctx.font = '800 11px Inter, sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(row.status, rx + col.w / 2, midY);
+                        } else if (col.key === 'pos') {
+                            if (row.position !== '—') {
+                                ctx.fillStyle = '#e0e7ff';
+                                ctx.fillRect(rx + 8, y + 8, col.w - 16, rowH - 16);
+                                ctx.fillStyle = '#3730a3';
+                                ctx.font = '800 12px Inter, sans-serif';
+                            } else {
+                                ctx.fillStyle = '#94a3b8';
+                                ctx.font = 'bold 13px Inter, sans-serif';
+                            }
+                            ctx.textAlign = 'center';
+                            ctx.fillText(row.position, rx + col.w / 2, midY);
+                        }
+
+                        rx += col.w;
+                    });
+
+                    y += rowH;
+                });
+
+                // 4. Summary Statistics Strip
+                y += 22;
+                const statItems = [
+                    { label: 'TOTAL STUDENTS', val: String(stats.totalStudents), color: '#0f172a' },
+                    { label: 'APPEARED', val: String(stats.appearedCount), color: '#0369a1' },
+                    { label: 'PASSED', val: String(stats.passedCount), color: '#059669' },
+                    { label: 'FAILED', val: String(stats.failedCount), color: '#dc2626' },
+                    { label: 'PASS %', val: stats.passRatePct, color: '#047857' },
+                    { label: 'HIGHEST MARKS', val: stats.highestMarks, color: '#d97706' },
+                    { label: 'CLASS AVG %', val: stats.avgPct, color: '#4338ca' }
+                ];
+
+                const boxGap = 12;
+                const boxW = (innerW - boxGap * (statItems.length - 1)) / statItems.length;
+                statItems.forEach((st, idx) => {
+                    const bx = margin + idx * (boxW + boxGap);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(bx, y, boxW, 66);
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(bx, y, boxW, 66);
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '800 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.fillText(st.label, bx + boxW / 2, y + 24);
+
+                    ctx.fillStyle = st.color;
+                    ctx.font = '900 20px Inter, sans-serif';
+                    ctx.fillText(st.val, bx + boxW / 2, y + 52);
+                });
+
+                // 5. Official Signatures Footer
+                y += 135;
+                const sigLabels = ['Class Teacher / Incharge', 'Controller of Examinations', 'Principal / Head of Institution'];
+                sigLabels.forEach((lbl, idx) => {
+                    const centerX = margin + (innerW / 6) + idx * (innerW / 3);
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 130, y);
+                    ctx.lineTo(centerX + 130, y);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 15px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(lbl, centerX, y + 24);
+                });
+
+                // Trigger Immediate PNG Download
+                const fileName = `Award_List_${(cfg.className || 'Class').replace(/[^a-z0-9]/gi, '_')}.png`;
+                if (canvas.toBlob) {
+                    canvas.toBlob((blob) => {
+                        if (!blob) return;
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.download = fileName;
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1500);
+                        showToast('Complete HD Sheet Image (PNG) download ho gayi!', '🖼️');
+                    }, 'image/png');
+                } else {
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast('Complete HD Sheet Image (PNG) download ho gayi!', '🖼️');
+                }
+            } catch (err) {
+                console.error('PNG Export Error:', err);
+                showToast('Image export me masla aaya—Print/PDF try karein.', '⚠️');
+            }
+        }
+
+        // =========================================================================
+        // 5. ISOLATED HANDS-FREE LIVE CAMERA AUTO-SCANNER MODULE
+        // =========================================================================
+        let cameraStream = null;
+        let currentFacingMode = 'environment';
+        let torchEnabled = false;
+        let scanLoopTimer = null;
+        let isProcessingCapture = false;
+        let stabilityLockFrames = 0;
+        let prevGrayFrame = null;
+        let extractedEntries = [];
+
+        const REQUIRED_LOCK_FRAMES = 7;
+        const analysisCanvas = document.createElement('canvas');
+        const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+        const captureCanvas = document.createElement('canvas');
+        const captureCtx = captureCanvas.getContext('2d');
+
+        function playBeepSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        function stopLiveCamera() {
+            if (scanLoopTimer) {
+                clearInterval(scanLoopTimer);
+                scanLoopTimer = null;
+            }
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            const videoEl = document.getElementById('scanner-video');
+            if (videoEl) videoEl.srcObject = null;
+            torchEnabled = false;
+            stabilityLockFrames = 0;
+            prevGrayFrame = null;
+        }
+
+        async function startLiveCamera() {
+            stopLiveCamera();
+            isProcessingCapture = false;
+            stabilityLockFrames = 0;
+            prevGrayFrame = null;
+
+            const videoEl = document.getElementById('scanner-video');
+            const errBox = document.getElementById('scanner-cam-error');
+            const camContainer = document.getElementById('live-camera-container');
+            const loadingBox = document.getElementById('scanner-loading');
+            const resultsSec = document.getElementById('scanner-results-section');
+            const quickFallbackBox = document.getElementById('scanner-quick-fallback');
+
+            errBox.classList.add('hidden');
+            camContainer.classList.remove('hidden');
+            loadingBox.classList.add('hidden');
+            resultsSec.classList.add('hidden');
+            quickFallbackBox.classList.add('hidden');
+            updateScannerHUD(0, 'Camera khul raha hai...', false, false);
+
+            const protocol = window.location.protocol || '';
+            const isRestrictedScheme = protocol === 'content:' || protocol === 'file:' || (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1');
+
+            if (isRestrictedScheme || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                errBox.classList.remove('hidden');
+                document.getElementById('scanner-cam-error-msg').textContent = isRestrictedScheme
+                    ? `Restricted URL (${protocol}//) par live camera block hai.`
+                    : 'Is browser me direct camera support nahi hai. Chrome ya Safari use karein.';
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: currentFacingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                });
+
+                videoEl.srcObject = cameraStream;
+                await videoEl.play();
+
+                const videoTrack = cameraStream.getVideoTracks()[0];
+                const caps = videoTrack && videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+                const torchBtn = document.getElementById('btn-toggle-torch');
+                if (caps.torch) {
+                    torchBtn.classList.remove('hidden');
+                } else {
+                    torchBtn.classList.add('hidden');
+                }
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                const switchBtn = document.getElementById('btn-switch-camera');
+                if (videoInputs.length > 1) {
+                    switchBtn.classList.remove('hidden');
+                } else {
+                    switchBtn.classList.add('hidden');
+                }
+
+                scanLoopTimer = setInterval(analyzeVideoFrameForAutoCapture, 150);
+            } catch (err) {
+                errBox.classList.remove('hidden');
+                document.getElementById('scanner-cam-error-msg').textContent = 'Camera permission allow karein taake paper khud scan ho sake.';
+            }
+        }
+
+        function updateScannerHUD(pct, statusText, isSharp, isSteady) {
+            const bar = document.getElementById('scanner-progress-bar');
+            const pctEl = document.getElementById('scanner-progress-pct');
+            const statusEl = document.getElementById('scanner-status-text');
+            const focusEl = document.getElementById('telemetry-focus');
+            const steadyEl = document.getElementById('telemetry-stability');
+            const guideBox = document.getElementById('scanner-guide-box');
+
+            bar.style.width = `${pct}%`;
+            pctEl.textContent = `${pct}%`;
+            statusEl.textContent = statusText;
+
+            focusEl.textContent = isSharp ? 'Focus: Sharp ✓' : 'Focus: Blurry';
+            focusEl.className = `px-2.5 py-1 rounded-full border ${isSharp ? 'bg-emerald-950/90 border-emerald-500 text-emerald-300' : 'bg-slate-950/80 border-slate-700 text-amber-300'}`;
+
+            steadyEl.textContent = isSteady ? 'Steady: Locked ✓' : 'Steady: Hold Still';
+            steadyEl.className = `px-2.5 py-1 rounded-full border ${isSteady ? 'bg-emerald-950/90 border-emerald-500 text-emerald-300' : 'bg-slate-950/80 border-slate-700 text-amber-300'}`;
+
+            if (isSharp && isSteady) {
+                guideBox.classList.remove('border-white/50');
+                guideBox.classList.add('border-emerald-400', 'shadow-[0_0_25px_rgba(52,211,153,0.45)]');
+                statusEl.className = 'text-emerald-300';
+            } else {
+                guideBox.classList.add('border-white/50');
+                guideBox.classList.remove('border-emerald-400', 'shadow-[0_0_25px_rgba(52,211,153,0.45)]');
+                statusEl.className = 'text-amber-300';
+            }
+        }
+
+        function analyzeVideoFrameForAutoCapture() {
+            if (isProcessingCapture) return;
+            const videoEl = document.getElementById('scanner-video');
+            if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+
+            const w = 160;
+            const h = 120;
+            analysisCanvas.width = w;
+            analysisCanvas.height = h;
+            analysisCtx.drawImage(videoEl, 0, 0, w, h);
+
+            const imgData = analysisCtx.getImageData(0, 0, w, h).data;
+            const gray = new Float32Array(w * h);
+
+            let brightnessSum = 0;
+            for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+                const lum = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+                gray[p] = lum;
+                brightnessSum += lum;
+            }
+            const avgBrightness = brightnessSum / (w * h);
+
+            let lapSum = 0;
+            let lapSqSum = 0;
+            let count = 0;
+            for (let y = 18; y < h - 18; y++) {
+                for (let x = 20; x < w - 20; x++) {
+                    const idx = y * w + x;
+                    const lap = (4 * gray[idx]) - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
+                    lapSum += lap;
+                    lapSqSum += lap * lap;
+                    count++;
+                }
+            }
+            const lapMean = lapSum / count;
+            const sharpnessVariance = (lapSqSum / count) - (lapMean * lapMean);
+
+            let motionDiff = 999;
+            if (prevGrayFrame && prevGrayFrame.length === gray.length) {
+                let diffSum = 0;
+                for (let i = 0; i < gray.length; i++) {
+                    diffSum += Math.abs(gray[i] - prevGrayFrame[i]);
+                }
+                motionDiff = diffSum / gray.length;
+            }
+            prevGrayFrame = gray;
+
+            const hasPageLighting = avgBrightness > 55 && avgBrightness < 248;
+            const isSharp = sharpnessVariance > 85 && hasPageLighting;
+            const isSteady = motionDiff < 4.8;
+
+            if (isSharp && isSteady) {
+                stabilityLockFrames = Math.min(REQUIRED_LOCK_FRAMES, stabilityLockFrames + 1);
+                const pct = Math.round((stabilityLockFrames / REQUIRED_LOCK_FRAMES) * 100);
+                updateScannerHUD(pct, 'Paper clear hai! Auto-capturing...', true, true);
+
+                if (stabilityLockFrames >= REQUIRED_LOCK_FRAMES) {
+                    triggerAutoCaptureAndScan(videoEl);
+                }
+            } else {
+                stabilityLockFrames = Math.max(0, stabilityLockFrames - 1);
+                const pct = Math.round((stabilityLockFrames / REQUIRED_LOCK_FRAMES) * 100);
+                const hint = !hasPageLighting
+                    ? 'Roshni kam hai — Flash on karein ya paper saamne layein'
+                    : !isSteady
+                    ? 'Mobile ko bilkul seedha aur saakin (steady) pakrein...'
+                    : 'Camera focus kar raha hai — paper ko frame me rakhein...';
+                updateScannerHUD(pct, hint, isSharp, isSteady);
+            }
+        }
+
+        async function triggerAutoCaptureAndScan(videoEl) {
+            if (isProcessingCapture) return;
+            isProcessingCapture = true;
+
+            if (scanLoopTimer) {
+                clearInterval(scanLoopTimer);
+                scanLoopTimer = null;
+            }
+
+            playBeepSound();
+            const flashEl = document.getElementById('scanner-flash-fx');
+            flashEl.classList.remove('opacity-0');
+            flashEl.classList.add('opacity-90');
+            setTimeout(() => {
+                flashEl.classList.remove('opacity-90');
+                flashEl.classList.add('opacity-0');
+            }, 180);
+
+            const vw = videoEl.videoWidth || 1280;
+            const vh = videoEl.videoHeight || 720;
+            captureCanvas.width = vw;
+            captureCanvas.height = vh;
+            captureCtx.drawImage(videoEl, 0, 0, vw, vh);
+
+            const capturedDataUrl = captureCanvas.toDataURL('image/jpeg', 0.92);
+            const base64Data = capturedDataUrl.split(',')[1];
+
+            document.getElementById('scanner-captured-thumb').src = capturedDataUrl;
+            document.getElementById('live-camera-container').classList.add('hidden');
+            document.getElementById('scanner-loading').classList.remove('hidden');
+
+            await extractMarksFromCapturedFrame(base64Data, 'image/jpeg');
+        }
+
+        function openScannerModal() {
+            const modal = document.getElementById('scanner-modal');
+            const selectEl = document.getElementById('scanner-target-subject');
+
+            selectEl.innerHTML = '<option value="AUTO">✨ Auto-Detect Subject from Paper</option>';
+            appState.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.textContent = `${sub.name} (Max: ${sub.max})`;
+                selectEl.appendChild(opt);
+            });
+
+            modal.classList.remove('hidden');
+            startLiveCamera();
+        }
+
+        function closeScannerModal() {
+            stopLiveCamera();
+            document.getElementById('scanner-modal').classList.add('hidden');
+        }
+
+        function matchSubjectByName(detectedName) {
+            if (!detectedName) return appState.subjects[0] || null;
+            const norm = detectedName.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (!norm) return appState.subjects[0] || null;
+
+            const found = appState.subjects.find(s => {
+                const sn = s.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                return sn === norm || sn.includes(norm) || norm.includes(sn);
+            });
+            return found || appState.subjects[0] || null;
+        }
+
+        function findMatchingStudent(rollNo, studentName) {
+            const cleanRoll = String(rollNo || '').trim().toLowerCase();
+            const cleanName = String(studentName || '').trim().toLowerCase();
+
+            if (cleanRoll) {
+                const byRoll = appState.students.find(s => String(s.rollNo || '').trim().toLowerCase() === cleanRoll);
+                if (byRoll) return byRoll;
+            }
+            if (cleanName) {
+                const byName = appState.students.find(s => {
+                    const sn = String(s.name || '').trim().toLowerCase();
+                    return sn && (sn === cleanName || sn.includes(cleanName) || cleanName.includes(sn));
+                });
+                if (byName) return byName;
+            }
+            return null;
+        }
+
+        async function extractMarksFromCapturedFrame(base64Data, mimeType) {
+            const targetSubId = document.getElementById('scanner-target-subject').value;
+            const subjectListNames = appState.subjects.map(s => `${s.name} (Max ${s.max})`).join(', ');
+
+            const prompt = `You are an Examination Cell OCR assistant. Carefully read the attached camera capture of a student's marked test/exam sheet or handwritten/printed marks list.
+Extract every student's Roll Number (if shown), Student Name (if shown), Subject Name (if shown; known subjects in this class are: ${subjectListNames}), Obtained Marks (numeric), and whether the student is marked Absent ('A' or 'Absent').
+Return ONLY a valid JSON array of objects with these exact keys:
+- "rollNo": string (empty string if not visible)
+- "studentName": string (empty string if not visible)
+- "subjectName": string (detected subject name, or empty string if not visible)
+- "marks": number (obtained marks; 0 if absent)
+- "absent": boolean (true if marked Absent/A, otherwise false)`;
+
+            const loading = document.getElementById('scanner-loading');
+            const resultsSec = document.getElementById('scanner-results-section');
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        { inlineData: { mimeType: mimeType, data: base64Data } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                rollNo: { type: "STRING" },
+                                studentName: { type: "STRING" },
+                                subjectName: { type: "STRING" },
+                                marks: { type: "NUMBER" },
+                                absent: { type: "BOOLEAN" }
+                            },
+                            required: ["rollNo", "studentName", "subjectName", "marks", "absent"]
+                        }
+                    }
+                }
+            };
+
+            let attempts = 0;
+            let parsedData = null;
+
+            while (attempts < 3 && !parsedData) {
+                try {
+                    const resp = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const json = await resp.json();
+                    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawText) {
+                        parsedData = JSON.parse(rawText);
+                    } else {
+                        throw new Error('Empty AI response');
+                    }
+                } catch (err) {
+                    attempts++;
+                    if (attempts < 3) {
+                        await new Promise(r => setTimeout(r, Math.pow(2, attempts) * 800));
+                    }
+                }
+            }
+
+            loading.classList.add('hidden');
+
+            if (!Array.isArray(parsedData) || parsedData.length === 0) {
+                showToast('Paper par numbers wazeh nahi thay — camera dobara on ho raha hai...', '⚠️');
+                startLiveCamera();
+                return;
+            }
+
+            extractedEntries = parsedData.map(item => {
+                const chosenSub = targetSubId !== 'AUTO'
+                    ? appState.subjects.find(s => s.id === targetSubId)
+                    : matchSubjectByName(item.subjectName);
+                const matchedSt = findMatchingStudent(item.rollNo, item.studentName);
+                return {
+                    rollNo: item.rollNo || (matchedSt ? matchedSt.rollNo : ''),
+                    studentName: item.studentName || (matchedSt ? matchedSt.name : ''),
+                    subjectId: chosenSub ? chosenSub.id : (appState.subjects[0]?.id || ''),
+                    marks: Number(item.marks) || 0,
+                    absent: Boolean(item.absent),
+                    matchedStudentId: matchedSt ? matchedSt.id : null
+                };
+            });
+
+            renderExtractedPreviewTable();
+            resultsSec.classList.remove('hidden');
+
+            if (document.getElementById('scanner-auto-apply-direct').checked) {
+                applyExtractedMarksToAwardList(false);
+            } else {
+                showToast(`${extractedEntries.length} entries auto-scan ho gayin!`, '✨');
+            }
+        }
+
+        function renderExtractedPreviewTable() {
+            const tbody = document.getElementById('scanner-results-tbody');
+            document.getElementById('scanner-found-count').textContent = extractedEntries.length;
+            tbody.innerHTML = '';
+
+            extractedEntries.forEach((entry, idx) => {
+                const tr = document.createElement('tr');
+                const subOptions = appState.subjects.map(s =>
+                    `<option value="${s.id}" ${s.id === entry.subjectId ? 'selected' : ''}>${escapeHtml(s.name)} (${s.max})</option>`
+                ).join('');
+
+                const matchBadge = entry.matchedStudentId
+                    ? `<span class="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2 py-0.5 rounded">Existing</span>`
+                    : `<span class="bg-sky-100 text-sky-800 font-bold text-[10px] px-2 py-0.5 rounded">New Row</span>`;
+
+                tr.innerHTML = `
+                    <td class="p-1.5"><input type="text" data-idx="${idx}" class="ext-roll w-14 border border-slate-300 rounded px-1.5 py-1 font-bold" value="${escapeHtml(entry.rollNo)}"></td>
+                    <td class="p-1.5"><input type="text" data-idx="${idx}" class="ext-name w-full min-w-[110px] border border-slate-300 rounded px-1.5 py-1 font-semibold" value="${escapeHtml(entry.studentName)}" placeholder="Name"></td>
+                    <td class="p-1.5"><select data-idx="${idx}" class="ext-sub border border-slate-300 rounded px-1.5 py-1 font-bold">${subOptions}</select></td>
+                    <td class="p-1.5 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <input type="number" data-idx="${idx}" class="ext-marks w-14 border border-slate-300 rounded px-1.5 py-1 text-center font-extrabold" value="${entry.marks}" ${entry.absent ? 'disabled' : ''}>
+                            <label class="text-[10px] font-bold text-amber-700 flex items-center gap-0.5 cursor-pointer">
+                                <input type="checkbox" data-idx="${idx}" class="ext-abs accent-amber-600" ${entry.absent ? 'checked' : ''}>A
+                            </label>
+                        </div>
+                    </td>
+                    <td class="p-1.5 text-center">${matchBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('.ext-roll').forEach(el => el.addEventListener('input', e => {
+                extractedEntries[e.target.dataset.idx].rollNo = e.target.value;
+            }));
+            tbody.querySelectorAll('.ext-name').forEach(el => el.addEventListener('input', e => {
+                extractedEntries[e.target.dataset.idx].studentName = e.target.value;
+            }));
+            tbody.querySelectorAll('.ext-sub').forEach(el => el.addEventListener('change', e => {
+                extractedEntries[e.target.dataset.idx].subjectId = e.target.value;
+            }));
+            tbody.querySelectorAll('.ext-marks').forEach(el => el.addEventListener('input', e => {
+                extractedEntries[e.target.dataset.idx].marks = Number(e.target.value) || 0;
+            }));
+            tbody.querySelectorAll('.ext-abs').forEach(el => el.addEventListener('change', e => {
+                const i = e.target.dataset.idx;
+                extractedEntries[i].absent = e.target.checked;
+                renderExtractedPreviewTable();
+            }));
+        }
+
+        function applyExtractedMarksToAwardList(shouldClose = true) {
+            const autoAddNew = document.getElementById('scanner-auto-add-new').checked;
+            let updatedCount = 0;
+
+            extractedEntries.forEach(entry => {
+                const sub = appState.subjects.find(s => s.id === entry.subjectId);
+                if (!sub) return;
+
+                let student = findMatchingStudent(entry.rollNo, entry.studentName);
+                if (!student && autoAddNew) {
+                    const nextRoll = entry.rollNo || String((Number(appState.config.startRoll) || 101) + appState.students.length);
+                    student = {
+                        id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        rollNo: nextRoll,
+                        name: entry.studentName || `Student ${appState.students.length + 1}`,
+                        fatherName: '',
+                        absent: false,
+                        marks: {}
+                    };
+                    appState.students.push(student);
+                }
+
+                if (student) {
+                    if (entry.absent) {
+                        student.absent = true;
+                    } else {
+                        student.absent = false;
+                        const clamped = Math.min(Number(sub.max) || 100, Math.max(0, Number(entry.marks) || 0));
+                        student.marks[sub.id] = clamped;
+                    }
+                    updatedCount++;
+                }
+            });
+
+            saveState();
+            renderRegisterOnly();
+            if (shouldClose) {
+                closeScannerModal();
+            }
+            showToast(`${updatedCount} students ke numbers Award List me update ho gaye!`, '✅');
+        }
+
+        // =========================================================================
+        // 6. CSV (EXCEL) EXPORT & UTILITIES
+        // =========================================================================
+        function exportCSV() {
+            const { rows, grandMax } = evaluateResults();
+            const headers = ['Sr No', 'Roll No', 'Student Name'];
+            if (appState.config.showFatherName) headers.push("Father's Name");
+            appState.subjects.forEach(s => headers.push(`${s.name} (${s.max})`));
+            headers.push('Obtained', 'Total Max', 'Percentage', 'Grade', 'Status', 'Position');
+
+            const csvLines = [headers.map(h => `"${h.replace(/"/g, '""')}"`).join(',')];
+
+            rows.forEach(r => {
+                const line = [r.srNo, r.rollNo, r.name];
+                if (appState.config.showFatherName) line.push(r.fatherName || '');
+                appState.subjects.forEach(s => {
+                    line.push(r.absent ? 'Absent' : (r.marks[s.id] !== undefined ? r.marks[s.id] : 0));
+                });
+                line.push(
+                    r.absent ? 0 : r.obtained,
+                    grandMax,
+                    r.absent ? '0%' : r.percentage.toFixed(1) + '%',
+                    r.grade,
+                    r.status,
+                    r.position
+                );
+                csvLines.push(line.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            });
+
+            const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Award_List_${(appState.config.className || 'Class').replace(/\s+/g, '_')}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Excel (CSV) file download ho gayi!', '📊');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '✅') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 7. EVENT LISTENERS (ADD ROW, ADD COLUMN, SETUP, CAMERA, EXPORT)
+        // =========================================================================
+        function addSubjectColumn() {
+            const newId = 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            appState.subjects.push({
+                id: newId,
+                name: `Subject ${appState.subjects.length + 1}`,
+                max: 100
+            });
+            saveState();
+            renderAll();
+            showToast('Naya subject column add ho gaya!', '📚');
+        }
+
+        function addStudentRows(count = 1) {
+            const startRoll = Number(appState.config.startRoll) || 101;
+            for (let i = 0; i < count; i++) {
+                const nextNum = appState.students.length;
+                const lastRoll = appState.students.length > 0
+                    ? (parseInt(appState.students[appState.students.length - 1].rollNo, 10) || (startRoll + nextNum - 1)) + 1
+                    : startRoll;
+                appState.students.push({
+                    id: 'st_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+                    rollNo: String(lastRoll),
+                    name: '',
+                    fatherName: '',
+                    absent: false,
+                    marks: {}
+                });
+            }
+            saveState();
+            renderRegisterOnly();
+            showToast(count === 1 ? 'Nayi student row add ho gayi!' : `${count} student rows add ho gayin!`, '➕');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Toggle Setup Panel
+            document.getElementById('btn-toggle-setup').addEventListener('click', () => {
+                const panel = document.getElementById('setup-panel');
+                const label = document.getElementById('toggle-setup-label');
+                const isHidden = panel.classList.toggle('hidden');
+                label.textContent = isHidden ? 'Show Test Setup' : 'Hide Test Setup';
+            });
+
+            // Metadata inputs
+            const cfgBindings = [
+                ['cfg-institute', 'institute'],
+                ['cfg-subtitle', 'subtitle'],
+                ['cfg-exam', 'exam'],
+                ['cfg-class', 'className'],
+                ['cfg-date', 'date']
+            ];
+            cfgBindings.forEach(([elId, key]) => {
+                document.getElementById(elId).addEventListener('input', (e) => {
+                    appState.config[key] = e.target.value;
+                    saveState();
+                    renderRegisterOnly();
+                });
+            });
+
+            document.getElementById('cfg-start-sr').addEventListener('input', (e) => {
+                appState.config.startSr = Math.max(1, Number(e.target.value) || 1);
+                saveState();
+                renderRegisterOnly();
+            });
+
+            document.getElementById('cfg-start-roll').addEventListener('input', (e) => {
+                appState.config.startRoll = Math.max(1, Number(e.target.value) || 1);
+                saveState();
+            });
+
+            document.getElementById('cfg-pass-pct').addEventListener('input', (e) => {
+                appState.config.passPercentage = Math.min(100, Math.max(1, Number(e.target.value) || 33));
+                saveState();
+                renderRegisterOnly();
+            });
+
+            document.getElementById('cfg-subject-pass-rule').addEventListener('change', (e) => {
+                appState.config.subjectWisePass = e.target.checked;
+                saveState();
+                renderRegisterOnly();
+            });
+
+            document.getElementById('cfg-show-father').addEventListener('change', (e) => {
+                appState.config.showFatherName = e.target.checked;
+                saveState();
+                renderRegisterOnly();
+            });
+
+            // Subject Column Add Buttons
+            document.getElementById('btn-add-subject').addEventListener('click', addSubjectColumn);
+            document.getElementById('btn-add-subject-quick').addEventListener('click', addSubjectColumn);
+
+            // Student Row Add Buttons (Top & Bottom)
+            document.getElementById('btn-add-student').addEventListener('click', () => addStudentRows(1));
+            document.getElementById('btn-add-5-students').addEventListener('click', () => addStudentRows(5));
+            document.getElementById('btn-add-student-bottom').addEventListener('click', () => addStudentRows(1));
+            document.getElementById('btn-add-5-students-bottom').addEventListener('click', () => addStudentRows(5));
+
+            // Re-sequence Roll Nos
+            document.getElementById('btn-auto-roll').addEventListener('click', () => {
+                const startRoll = Number(appState.config.startRoll) || 101;
+                appState.students.forEach((st, idx) => {
+                    st.rollNo = String(startRoll + idx);
+                });
+                saveState();
+                renderRegisterOnly();
+                showToast('Roll numbers sequence me set ho gaye!', '🔢');
+            });
+
+            // Clear Marks Only
+            document.getElementById('btn-clear-marks').addEventListener('click', () => {
+                appState.students.forEach(st => {
+                    st.marks = {};
+                    st.absent = false;
+                });
+                saveState();
+                renderRegisterOnly();
+                showToast('Sab marks clear ho gaye—ab naye paper ke number darj karein!', '🧹');
+            });
+
+            // Reset Default Sample Data
+            document.getElementById('btn-reset-sample').addEventListener('click', () => {
+                appState = getDefaultState();
+                saveState();
+                renderAll();
+                showToast('Default examination data load ho gaya!', '🔄');
+            });
+
+            // Export & Print Actions
+            document.getElementById('btn-export-png').addEventListener('click', downloadAwardListPNG);
+            document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+            document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+            // Toggle A4 Print Orientation
+            let isLandscapePrint = true;
+            const dynamicPrintStyle = document.createElement('style');
+            document.head.appendChild(dynamicPrintStyle);
+
+            document.getElementById('btn-print-orientation').addEventListener('click', () => {
+                isLandscapePrint = !isLandscapePrint;
+                const label = document.getElementById('print-orient-label');
+                if (isLandscapePrint) {
+                    label.textContent = 'A4: Landscape';
+                    dynamicPrintStyle.textContent = '@media print { @page { size: A4 landscape; margin: 6mm; } }';
+                    showToast('Print layout: A4 Landscape set ho gaya.', '📐');
+                } else {
+                    label.textContent = 'A4: Portrait';
+                    dynamicPrintStyle.textContent = '@media print { @page { size: A4 portrait; margin: 6mm; } }';
+                    showToast('Print layout: A4 Portrait set ho gaya.', '📐');
+                }
+            });
+
+            // Scanner Modal Listeners
+            document.getElementById('btn-open-scanner').addEventListener('click', openScannerModal);
+            document.getElementById('btn-close-scanner').addEventListener('click', closeScannerModal);
+            document.getElementById('btn-retry-camera').addEventListener('click', startLiveCamera);
+            document.getElementById('btn-open-quick-entry').addEventListener('click', () => {
+                document.getElementById('live-camera-container').classList.add('hidden');
+                document.getElementById('scanner-quick-fallback').classList.remove('hidden');
+            });
+            document.getElementById('btn-back-to-camera').addEventListener('click', () => {
+                document.getElementById('scanner-quick-fallback').classList.add('hidden');
+                document.getElementById('live-camera-container').classList.remove('hidden');
+                startLiveCamera();
+            });
+            document.getElementById('btn-fb-add-entry').addEventListener('click', () => {
+                const rollVal = document.getElementById('fb-roll').value.trim();
+                const nameVal = document.getElementById('fb-name').value.trim();
+                const marksRaw = document.getElementById('fb-marks').value.trim();
+                if (!rollVal && !nameVal) {
+                    showToast('Roll No ya Student Name zaroor likhein!', '⚠️');
+                    return;
+                }
+                if (marksRaw === '') {
+                    showToast('Marks darj karein!', '⚠️');
+                    return;
+                }
+                const selectedSubId = document.getElementById('scanner-target-subject').value;
+                const fallbackSub = (selectedSubId && selectedSubId !== 'AUTO')
+                    ? appState.subjects.find(s => s.id === selectedSubId)
+                    : appState.subjects[0];
+                if (!fallbackSub) return;
+
+                extractedEntries = [{
+                    rollNo: rollVal,
+                    studentName: nameVal,
+                    subjectId: fallbackSub.id,
+                    marks: Number(marksRaw) || 0,
+                    absent: false,
+                    matchedStudentId: null
+                }];
+                applyExtractedMarksToAwardList(false);
+                document.getElementById('fb-roll').value = '';
+                document.getElementById('fb-name').value = '';
+                document.getElementById('fb-marks').value = '';
+            });
+            document.getElementById('btn-scan-next-paper').addEventListener('click', startLiveCamera);
+            document.getElementById('btn-apply-scanned-marks').addEventListener('click', () => applyExtractedMarksToAwardList(true));
+
+            document.getElementById('btn-switch-camera').addEventListener('click', () => {
+                currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+                startLiveCamera();
+            });
+
+            document.getElementById('btn-toggle-torch').addEventListener('click', async () => {
+                if (!cameraStream) return;
+                const track = cameraStream.getVideoTracks()[0];
+                if (!track) return;
+                try {
+                    torchEnabled = !torchEnabled;
+                    await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+                    const btn = document.getElementById('btn-toggle-torch');
+                    btn.textContent = torchEnabled ? '🔦 Flash: ON' : '🔦 Flash';
+                    btn.classList.toggle('bg-amber-500', torchEnabled);
+                    btn.classList.toggle('text-slate-950', torchEnabled);
+                } catch (e) {
+                    showToast('Is device par flash support nahi hai.', '⚠️');
+                }
+            });
+
+            // Initial Render
+            renderAll();
+        });
+    </script>
+</body>
+</html>
